@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Woodman's shopping list</title>
+<style>
+/* Layout idea: one phone-width column; each aisle is a hanging store sign followed by big tap rows. */
+:root{
+  --bg:#f1f4f1; --surface:#ffffff; --ink:#14231c; --muted:#5d6e65; --line:#d6ded8;
+  --accent:#0a6a4d; --accent-ink:#ffffff; --tag:#ffd84a; --tag-ink:#2b2300; --warn:#a4380f;
+  --display:"Arial Narrow","Roboto Condensed","Helvetica Neue",Arial,sans-serif;
+  --body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1714; --surface:#18231e; --ink:#e8efe9; --muted:#9bada3; --line:#2b3a33;
+    --accent:#3fbf93; --accent-ink:#06261b; --tag:#e9c53c; --tag-ink:#241d00; --warn:#ff9a70;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1714; --surface:#18231e; --ink:#e8efe9; --muted:#9bada3; --line:#2b3a33;
+  --accent:#3fbf93; --accent-ink:#06261b; --tag:#e9c53c; --tag-ink:#241d00; --warn:#ff9a70;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.35;-webkit-text-size-adjust:100%}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px 48px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:14px 0 10px;border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-family:var(--display);font-weight:700;font-size:30px;line-height:1;margin:0;letter-spacing:.01em;text-transform:uppercase;text-wrap:balance}
+.week{color:var(--muted);font-size:15px}
+.meter{display:flex;align-items:center;gap:12px;margin-top:10px}
+.bar{flex:1;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.count{font-variant-numeric:tabular-nums;font-weight:600;font-size:15px;white-space:nowrap}
+.tools{display:flex;gap:16px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.switch{display:flex;align-items:center;gap:8px;font-size:15px;cursor:pointer}
+.switch input{width:20px;height:20px;accent-color:var(--accent)}
+.status{font-size:14px;color:var(--warn);margin:10px 0 0}
+.status:empty{display:none}
+section{margin-top:22px}
+.sign{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.sign h2{font-family:var(--display);font-weight:700;font-size:22px;line-height:1;margin:0;background:var(--accent);color:var(--accent-ink);padding:7px 12px 6px;border-radius:4px;text-transform:uppercase;letter-spacing:.03em}
+.sign span{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.row{display:flex;align-items:stretch;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.tick{flex:1;min-width:0;display:flex;align-items:flex-start;gap:12px;padding:12px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tick:focus-visible,.btn:focus-visible,.x:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.box{flex:none;width:28px;height:28px;border:2px solid var(--muted);border-radius:7px;display:grid;place-items:center;margin-top:1px}
+.box svg{width:18px;height:18px;opacity:0}
+.txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.name{font-weight:600;overflow-wrap:anywhere}
+.amt{font-size:15px;color:var(--muted)}
+.note{font-size:14px;color:var(--muted)}
+.bay{flex:none;align-self:flex-start;background:var(--tag);color:var(--tag-ink);font-family:var(--display);font-weight:600;font-size:17px;padding:3px 8px 2px;border-radius:4px;letter-spacing:.02em;white-space:nowrap}
+.row.done{background:transparent}
+.row.done .box{background:var(--accent);border-color:var(--accent)}
+.row.done .box svg{opacity:1;color:var(--accent-ink)}
+.row.done .name{text-decoration:line-through;font-weight:500}
+.row.done .txt,.row.done .bay{opacity:.5}
+.x{flex:none;border:0;border-left:1px solid var(--line);background:none;color:var(--muted);font:inherit;font-size:14px;padding:0 12px;cursor:pointer}
+body.hide .row.done{display:none}
+body.hide section.alldone{display:none}
+.empty{margin-top:28px;color:var(--muted)}
+.panel{margin-top:32px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+.panel h3{font-family:var(--display);font-size:20px;text-transform:uppercase;letter-spacing:.03em;margin:0 0 10px}
+form{display:flex;flex-wrap:wrap;gap:8px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted);flex:1 1 180px;min-width:0}
+input[type=text],select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+.btn{font:inherit;font-weight:600;border-radius:8px;padding:10px 16px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);cursor:pointer;align-self:flex-end}
+.btn.ghost{background:none;color:var(--ink);border-color:var(--line)}
+.btn[disabled]{opacity:.5;cursor:default}
+.reset{margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:15px}
+[hidden]{display:none !important}
+@media (prefers-reduced-motion: reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="top">
+      <h1>Woodman's Waukesha</h1>
+      <span class="week" id="week"></span>
+    </div>
+    <div class="meter">
+      <div class="bar" aria-hidden="true"><i id="fill"></i></div>
+      <span class="count" id="count">Loading…</span>
+    </div>
+    <div class="tools">
+      <label class="switch" for="hide"><input type="checkbox" id="hide"> Hide checked items</label>
+    </div>
+    <p class="status" id="status" role="status"></p>
+  </header>
+
+  <main id="list" aria-live="off"></main>
+  <p class="empty" id="empty" hidden></p>
+
+  <div class="panel" id="addPanel" hidden>
+    <h3>Add an item</h3>
+    <form id="addForm">
+      <label class="f" for="newName">Item
+        <input type="text" id="newName" maxlength="80" autocomplete="off" placeholder="e.g. Bananas">
+      </label>
+      <label class="f" for="newArea">Where
+        <select id="newArea"></select>
+      </label>
+      <button class="btn" type="submit" id="addBtn">Add</button>
+    </form>
+    <div class="reset">
+      <button class="btn ghost" type="button" id="resetBtn">Uncheck everything</button>
+      <span id="confirm" hidden>Uncheck all items?
+        <button class="btn" type="button" id="yes">Yes, uncheck</button>
+        <button class="btn ghost" type="button" id="no">Cancel</button>
+      </span>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var listEl = $("list"), statusEl = $("status"), emptyEl = $("empty");
+  var items = [], pending = {}, loaded = false;
+  var CHECK = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5l4 4 8-9"/></svg>';
+  $("hide").addEventListener("change", function(){ document.body.classList.toggle("hide", this.checked); });
+  function el(tag, cls, text){ var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function render(){
+    var groups = [], by = {};
+    items.forEach(function(it){
+      var k = it.stop + "|" + it.area;
+      if (!by[k]) { by[k] = { area: it.area, stop: it.stop, rows: [] }; groups.push(by[k]); }
+      by[k].rows.push(it);
+    });
+    groups.sort(function(a,b){ return a.stop - b.stop; });
+    listEl.textContent = "";
+    var done = 0, total = items.length;
+    groups.forEach(function(g){
+      var left = g.rows.filter(function(r){ return !r.checked; }).length;
+      var sec = el("section", left ? "" : "alldone");
+      var sign = el("div", "sign");
+      sign.appendChild(el("h2", "", g.area));
+      sign.appendChild(el("span", "", left ? left + " left" : "done"));
+      sec.appendChild(sign);
+      var ul = el("ul");
+      g.rows.forEach(function(it){
+        if (it.checked) done++;
+        var li = el("li", "row" + (it.checked ? " done" : ""));
+        var b = el("button", "tick"); b.type = "button"; b.setAttribute("aria-pressed", it.checked ? "true" : "false");
+        var box = el("span", "box"); box.innerHTML = CHECK; b.appendChild(box);
+        var t = el("span", "txt");
+        t.appendChild(el("span", "name", it.name));
+        if (it.amt) t.appendChild(el("span", "amt", it.amt));
+        if (it.note) t.appendChild(el("span", "note", it.note));
+        b.appendChild(t);
+        if (it.bay) b.appendChild(el("span", "bay", it.bay));
+        b.addEventListener("click", function(){ toggle(it); });
+        li.appendChild(b); ul.appendChild(li);
+      });
+      sec.appendChild(ul); listEl.appendChild(sec);
+    });
+    $("count").textContent = loaded ? (total ? done + " of " + total : "No items") : "Loading…";
+    $("fill").style.width = total ? (100 * done / total) + "%" : "0";
+    emptyEl.hidden = !(total && done === total);
+    emptyEl.textContent = "Everything is checked off.";
+    var sel = $("newArea"), keep = sel.value; sel.textContent = "";
+    groups.forEach(function(g){ var o = el("option", "", g.area); o.value = g.stop + "|" + g.area; sel.appendChild(o); });
+    if (!by["999|Extras"]) { var o = el("option", "", "Extras (no aisle)"); o.value = "999|Extras"; sel.appendChild(o); }
+    if (keep) sel.value = keep;
+    if (!sel.value) sel.selectedIndex = sel.options.length - 1;
+  }
+  function apply(data){
+    loaded = true;
+    $("week").textContent = data.label || "";
+    items = data.items.map(function(it){
+      if (pending[it.id] !== undefined) it.checked = pending[it.id];
+      return it;
+    });
+    statusEl.textContent = "";
+    render();
+  }
+  function offline(){ statusEl.textContent = "Can't reach the list right now. Check your connection."; }
+
+  var API = "https://script.google.com/macros/s/AKfycbwOL5cdE4W2y-zvEGxdGGq7ML36zhtyfgNs98jwDrhrs3Y5C-jBfhqbUyIzg27W-gpL8Q/exec";
+  function call(action, args, ok, fail){
+    var req = action === "list"
+      ? fetch(API + "?action=list&t=" + Date.now(), { credentials: "omit", redirect: "follow" })
+      : fetch(API, { method: "POST", credentials: "omit", redirect: "follow",
+                     headers: { "Content-Type": "text/plain;charset=utf-8" },
+                     body: JSON.stringify(Object.assign({ action: action }, args || {})) });
+    req.then(function(r){ if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+       .then(function(d){ if (d && d.error) throw new Error(d.error); ok && ok(d); })
+       .catch(function(e){ fail && fail(e); });
+  }
+  function refresh(){ call("list", null, apply, offline); }
+  function toggle(it){
+    it.checked = !it.checked; pending[it.id] = it.checked; render();
+    var want = it.checked;
+    call("check", { id: it.id, checked: want },
+      function(){ if (pending[it.id] === want) delete pending[it.id]; },
+      function(){ delete pending[it.id]; it.checked = !want; render(); statusEl.textContent = "That check wasn't saved. Try again."; });
+  }
+  $("addPanel").hidden = false;
+  $("addForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var name = $("newName").value.trim(); if (!name) return;
+    var parts = $("newArea").value.split("|");
+    $("addBtn").disabled = true;
+    call("add", { name: name, stop: Number(parts[0]) || 999, area: parts.slice(1).join("|") || "Extras" },
+      function(data){ $("newName").value = ""; $("addBtn").disabled = false; apply(data); },
+      function(){ $("addBtn").disabled = false; statusEl.textContent = "That item wasn't added. Try again."; });
+  });
+  $("resetBtn").addEventListener("click", function(){ $("confirm").hidden = false; this.hidden = true; });
+  $("no").addEventListener("click", function(){ $("confirm").hidden = true; $("resetBtn").hidden = false; });
+  $("yes").addEventListener("click", function(){
+    $("confirm").hidden = true; $("resetBtn").hidden = false;
+    call("uncheckAll", null, apply, offline);
+  });
+  render(); refresh();
+  setInterval(function(){ if (!document.hidden) refresh(); }, 6000);
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden) refresh(); });
+})();
+</script>
+</body>
+</html>
